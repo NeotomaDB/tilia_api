@@ -77,6 +77,37 @@ function clientMessage (cause, ref) {
   return 'Database error in function call: ' + kind + ' (reference ' + ref + ')'
 }
 
+// How many records' ids an audit line lists. A POST can carry many records; the
+// line stays short and says when it was cut.
+const MAX_LOGGED_KEYS = 25
+
+/**
+ * Which records an update or delete touched, for the audit line: only the whole-number
+ * parameters whose name ends in "id" (siteid, datasetid, chronologyid ...), so that
+ * "who deleted what" can be answered. Names, notes and every other value stay out of
+ * the log. Inserts return their new ids to the caller, so they get nothing here.
+ * @param {string} name The function name without the schema, e.g. 'deletedata'.
+ * @param {{names: string[], types: string[]}} signature From getSignature().
+ * @param {Array[]} args The converted records, in the order of signature.names.
+ * @returns {{keys: object[], truncated: boolean}|undefined}
+ */
+function recordKeys (name, signature, args) {
+  if (!/^(update|delete)/.test(name)) return undefined
+  const positions = []
+  signature.names.forEach(function (n, i) {
+    if (/id$/i.test(n) && /int/.test(signature.types[i])) positions.push(i)
+  })
+  const keys = []
+  args.slice(0, MAX_LOGGED_KEYS).forEach(function (row) {
+    const key = {}
+    positions.forEach(function (i) {
+      if (Number.isInteger(row[i])) key[signature.names[i].replace(/^_/, '')] = row[i]
+    })
+    if (Object.keys(key).length > 0) keys.push(key)
+  })
+  return { keys: keys, truncated: args.length > MAX_LOGGED_KEYS }
+}
+
 function failure (res, status, message) {
   return res.status(status)
     .json({
@@ -148,12 +179,16 @@ async function handlePostMultiUpdate (req, res, next) {
       return failure(res, 400, 'The data element must be an array of 1 to ' + tsCoerce.MAX_RECORDS + ' records.')
     }
 
-    // The audit line: who wrote what, never the data itself.
+    // The audit line: who wrote what, never the data itself. For updates and deletes
+    // it also lists the ids of the records touched (see recordKeys).
+    var touched = recordKeys(target.name, signature, coerced.args)
     console.log(JSON.stringify({
       time: new Date().toISOString(),
       event: 'write',
       method: target.full,
       records: coerced.args.length,
+      keys: touched && touched.keys,
+      keysTruncated: touched && touched.truncated ? true : undefined,
       via: req.user && req.user.via,
       orcidid: req.user && req.user.orcidid,
       session: req.user && req.user.session

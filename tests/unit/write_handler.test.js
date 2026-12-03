@@ -13,7 +13,9 @@ const SIGNATURES = {
   insertdata: { names: ['_sampleid', '_variableid', '_value'], types: ['integer', 'integer', 'double precision'] },
   deletedata: { names: ['_dataid'], types: ['integer'] },
   insertsteward: { names: ['_contactid', '_username', '_password', '_taxonomyexpert', '_databaseid'], types: ['integer', 'character varying', 'character varying', 'boolean', 'integer'] },
-  deletesite: { names: ['_siteid'], types: ['integer'] }
+  deletesite: { names: ['_siteid'], types: ['integer'] },
+  deletesamplekeyword: { names: ['_sampleid', '_keywordid'], types: ['integer', 'integer'] },
+  updatesamplename: { names: ['_sampleid', '_samplename'], types: ['integer', 'character varying'] }
 }
 
 async function post (body, dbOptions = {}, user = { via: 'legacy' }) {
@@ -220,6 +222,44 @@ describe('POST /update/write handler', () => {
     it('does not log a refused method as data', async () => {
       const { lines } = await post({ method: 'ts.insertsteward', data: [{ _password: 'hunter2' }] })
       assert.ok(!lines.join('\n').includes('hunter2'))
+    })
+
+    function auditOf (lines) {
+      return lines.map((l) => { try { return JSON.parse(l) } catch { return null } }).find((e) => e && e.event === 'write')
+    }
+
+    it('a delete logs the ids of the records it removed', async () => {
+      const { lines } = await post({ method: 'ts.deletedata', data: [{ _dataid: '55' }, { _dataid: 56 }] })
+      const audit = auditOf(lines)
+      assert.deepEqual(audit.keys, [{ dataid: 55 }, { dataid: 56 }])
+      assert.equal(audit.keysTruncated, undefined)
+    })
+
+    it('logs every id of a record that has more than one', async () => {
+      const { lines } = await post({ method: 'ts.deletesamplekeyword', data: [{ _sampleid: 4, _keywordid: 2 }] })
+      assert.deepEqual(auditOf(lines).keys, [{ sampleid: 4, keywordid: 2 }])
+    })
+
+    it('an update logs the ids but not the new values', async () => {
+      const marker = 'NEW-SAMPLE-NAME-' + Math.random()
+      const { lines } = await post({ method: 'ts.updatesamplename', data: [{ _sampleid: 9, _samplename: marker }] })
+      assert.deepEqual(auditOf(lines).keys, [{ sampleid: 9 }])
+      assert.ok(!lines.join('\n').includes(marker), 'an updated value was logged')
+    })
+
+    it('an insert logs no ids (the caller gets the new ids back)', async () => {
+      const { lines } = await post({ method: 'ts.insertdata', data: [{ _sampleid: 3, _variableid: 4, _value: 1.5 }] })
+      assert.ok(!('keys' in auditOf(lines)))
+    })
+
+    it('keeps the line short for a big POST and says it was cut', async () => {
+      const data = []
+      for (let i = 1; i <= 30; i++) data.push({ _dataid: i })
+      const { lines } = await post({ method: 'ts.deletedata', data })
+      const audit = auditOf(lines)
+      assert.equal(audit.records, 30)
+      assert.equal(audit.keys.length, 25)
+      assert.equal(audit.keysTruncated, true)
     })
   })
 })
