@@ -30,9 +30,21 @@ describe('method allowlist', () => {
     assert.equal(isAllowedWriteFunction('insertsteward'), false)
   })
 
+  it('allows the site, collection unit, contact, taxon and specimen edits Desktop calls', () => {
+    // Each of these is built by Desktop's UpdateData / DeleteData classes (TNUpdSit.cpp,
+    // TIUpContact.cpp, TINewTxn.cpp, TISpec.cpp ...). A first version of the list missed them.
+    for (const m of ['ts.updatesite', 'ts.updatecollectionunit', 'ts.updatecontact', 'ts.updatesitegeopolinsert',
+      'ts.updatetaxonname', 'ts.updatetaxonhighertaxonidtonull', 'ts.deletetaxon', 'ts.deletesynonymy',
+      'ts.updatespecimennisp', 'ts.updatespecimennotes', 'ts.updatespecimennumber', 'ts.updatelakeparam']) {
+      assert.ok(parseWriteMethod(m), m)
+    }
+  })
+
   it('blocks destructive and administrative ts functions Desktop never calls', () => {
-    for (const m of ['ts.deletesite', 'ts.deletetaxon', 'ts.deletedataset', 'ts.combinecontacts',
-      'ts.linkhigher', 'ts.updatetaxonname', 'ts.updatesite', 'ts.update_recdatemodified']) {
+    // deletesite, deletecollectionunit, deletesample and deletedataset only appear in Desktop's
+    // function-availability table (TINtmWeb.cpp), never as a call.
+    for (const m of ['ts.deletesite', 'ts.deletecollectionunit', 'ts.deletesample', 'ts.deletedataset',
+      'ts.combinecontacts', 'ts.linkhigher', 'ts.update_recdatemodified']) {
       assert.equal(parseWriteMethod(m), null, m)
     }
   })
