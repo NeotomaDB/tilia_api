@@ -32,15 +32,15 @@ The project uses a `node`/`express` backbone to support a single endpoint.
 To start the project, clone the repository and install the required packages using:
 
 ```bash
-npm install
+yarn install
 ```
 
-This will install all required packages. The API can be started using one of three commands:
+This will install all required packages. The project uses Yarn 1 (`yarn.lock` is the only lockfile); please do not use `npm install`. The API can be started using one of three commands:
 
 ```bash
-npm run start # Run the API in production mode from the current directory
-npm run dev_start # Run the API in development mode and serve from a ./bin/www directory
-npm run dev_www # Run the API in development model
+yarn start # Run the API in production mode from the current directory
+yarn dev_start # Run the API in development mode and serve from a ./bin/www directory
+yarn dev_www # Run the API in development model
 ```
 
 In development mode the application listens on `PORT=3006`, and so the user can interact with the application using `localhost:3006`. The listening port can be changed in the file `tilia-api.js`.
