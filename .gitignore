@@ -85,3 +85,7 @@ tests/message.txt
 .github/instructions/snyk_rules.instructions.md
 
 .vscode/
+docs/
+docs/*.md
+TILIA_UPLOAD_RULES.docx
+TILIA_UPLOAD_RULES.md
