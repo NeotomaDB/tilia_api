@@ -1,0 +1,24 @@
+# Keep secrets and local state out of the image
+.env
+.env.*
+log.txt
+log/
+*.log
+
+# Installed inside the image by `yarn install --frozen-lockfile`; never copy the host's
+node_modules
+
+# Repo metadata, editor and tooling files
+.git
+.github
+.claude
+.vscode
+.DS_Store
+
+# Not needed at runtime
+tests
+docs
+infrastructure
+docker-compose*.yaml
+CLAUDE.md
+TILIA_UPLOAD_RULES.*

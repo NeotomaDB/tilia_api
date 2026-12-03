@@ -1,7 +1,7 @@
 FROM node:25-alpine
 WORKDIR /app
-COPY package*.json ./
-RUN yarn install
+COPY package.json yarn.lock ./
+RUN yarn install --frozen-lockfile
 COPY . .
 EXPOSE 3001
 CMD ["npm", "start"]
