@@ -43,7 +43,7 @@
     "eslint-plugin-node": "^11.1.0",
     "eslint-plugin-promise": "^7.2.1",
     "eslint-plugin-standard": "^5.0.0",
-    "pre-commit": "^1.2.2"
+    "pre-commit": "^2.0.0"
   },
   "resolutions": {
     "pre-commit/cross-spawn": "^6.0.7"
